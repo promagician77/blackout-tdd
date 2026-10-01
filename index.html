@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex, nofollow">
+<title>PROJECT BLACKOUT — Prototype Technical Plan</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%23111'/><text x='32' y='44' text-anchor='middle' font-family='monospace' font-size='32' font-weight='700' fill='%23fff'>B</text></svg>" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0E0F11;--sub:#5C5F66;--line:#D8DADF;--paper:#FAFAFA;--bg:#FFF;--mono:"IBM Plex Mono",ui-monospace,monospace;--sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--accent:#C8FF00;--dim:#1A1B1F;box-sizing:border-box;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+*,*::before,*::after{box-sizing:inherit}html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16.5px/1.65 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--ink);text-underline-offset:3px}:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.page{max-width:760px;margin:0 auto;padding:52px 22px 80px}
+.draft{background:var(--dim);color:#999;font:13px var(--mono);text-align:center;padding:8px 16px}
+.draft a{color:var(--accent);text-decoration:none}
+h1{font:700 28px/1.2 var(--sans);margin:0 0 4px;letter-spacing:-.01em}
+.sub{font:13px var(--mono);color:var(--sub);margin:0 0 36px}
+h2{font:700 20px/1.25 var(--sans);margin:44px 0 10px;padding-top:16px;border-top:1px solid var(--line)}
+h3{font:600 16px/1.3 var(--sans);margin:28px 0 6px}
+p{margin:0 0 14px}
+ul,ol{margin:0 0 14px;padding-left:22px}li{margin:0 0 8px}
+code{font:14px var(--mono);background:var(--paper);padding:1px 5px;border-radius:3px}
+pre{font:13px/1.55 var(--mono);background:var(--dim);color:#D4D6DB;border-radius:8px;padding:16px 18px;overflow-x:auto;margin:0 0 16px}
+pre code{background:none;padding:0;color:inherit}
+pre .cm{color:#6A6D75}pre .kw{color:var(--accent)}pre .ty{color:#7DC4E4}pre .st{color:#A6DA95}
+.arch{background:var(--dim);border-radius:10px;padding:20px;margin:0 0 16px;overflow-x:auto}
+.arch svg{display:block;width:100%;max-width:700px;margin:0 auto}
+.budget{border-collapse:collapse;width:100%;font-size:15px;margin:0 0 16px}
+.budget th{text-align:left;font-weight:600;padding:8px 10px;border-bottom:2px solid var(--ink);font-size:13px;color:var(--sub)}
+.budget td{padding:10px;border-bottom:1px solid var(--line)}
+.budget td:last-child{text-align:right;font:500 15px var(--mono)}
+.budget tr:last-child td{border-bottom:2px solid var(--ink);font-weight:600}
+.perf{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 16px}
+.perf div{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px;color:var(--sub)}
+.perf b{display:block;font:600 18px var(--sans);color:var(--ink);margin-bottom:2px}
+.note{font:14px/1.5 var(--sans);color:var(--sub);background:var(--paper);padding:10px 14px;border-radius:6px;border-left:3px solid var(--line);margin:0 0 16px}
+.q{border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:0 0 16px}
+.q p{margin:0 0 6px}.q small{color:var(--sub);font-size:14px}
+.foot{margin-top:48px;border-top:1px solid var(--line);padding-top:12px;font:13px var(--sans);color:var(--sub)}
+@media(max-width:480px){body{font-size:15.5px}.page{padding:32px 16px 56px}h1{font-size:24px}.perf{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="draft">Technical plan for your Upwork post, by Josinaldo. <a href="#questions">My questions for you</a></div>
+<main class="page">
+<h1>PROJECT BLACKOUT — Prototype Technical Plan</h1>
+<p class="sub">First milestone: playable 5v5, one map, three weapons, iOS + Android</p>
+
+<p>I went through your spec line by line and wrote this before any code, because the choices in here decide whether the prototype feels like a shipped game or a tech demo. The architecture section is the part I'd walk you through on a call.</p>
+
+<h2>Why UE5 mobile is harder than it sounds</h2>
+<p>UE5's headline features — Lumen (dynamic global illumination) and Nanite (virtual geometry) — don't run on mobile GPUs. They require deferred rendering with high memory bandwidth that phones don't have. That's not a problem, it's just a constraint that has to shape every decision from day one.</p>
+<p>The plan: <strong>forward rendering, baked lighting (Lightmass), hand-built LODs, and aggressive material budgets.</strong> This is how every shipped mobile UE game looks good — PUBG Mobile, Fortnite, and Ace Force 2 all run on UE4/5 without Lumen or Nanite. The premium look comes from art direction, post-processing, and weapon presentation, not from brute-force rendering.</p>
+
+<h3>Mobile performance budget</h3>
+<div class="perf">
+  <div><b>60 FPS</b>Target on mid-range (iPhone 13, Galaxy S22)</div>
+  <div><b>≤500</b>Draw calls per frame</div>
+  <div><b>≤300K</b>Triangles on screen</div>
+  <div><b>≤80 MB</b>Texture memory</div>
+  <div><b>≤1.5 GB</b>Total RAM</div>
+  <div><b>3 lights</b>Max dynamic lights visible</div>
+</div>
+<p class="note">These numbers come from shipped UE mobile shooters. I profile against them from day one, not as a polish pass at the end. Every feature goes through a frame budget check before it's merged.</p>
+
+<h2>Architecture</h2>
+<div class="arch">
+<svg viewBox="0 0 700 420" xmlns="http://www.w3.org/2000/svg" fill="none">
+  <style>text{font:12px 'Inter',sans-serif;fill:#D4D6DB}rect{rx:6}.bx{stroke:#3A3D44;fill:#1F2024}.hl{stroke:#C8FF00;fill:#1F2024}.ln{stroke:#3A3D44;stroke-width:1}.ar{stroke:#6A6D75;stroke-width:1;marker-end:url(#ah)}</style>
+  <defs><marker id="ah" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0 0L8 3L0 6" fill="#6A6D75"/></marker></defs>
+  <!-- Dedicated server -->
+  <rect class="hl" x="220" y="10" width="260" height="50"/>
+  <text x="350" y="32" text-anchor="middle" font-weight="600" fill="#C8FF00" font-size="13">Dedicated Server (Unreal DS)</text>
+  <text x="350" y="48" text-anchor="middle" font-size="11" fill="#999">Authoritative game state, hit validation, anti-cheat</text>
+  <!-- Clients -->
+  <rect class="bx" x="30" y="120" width="180" height="44"/><text x="120" y="147" text-anchor="middle" font-weight="500">Client A (iOS)</text>
+  <rect class="bx" x="260" y="120" width="180" height="44"/><text x="350" y="147" text-anchor="middle" font-weight="500">Client B (Android)</text>
+  <rect class="bx" x="490" y="120" width="180" height="44"/><text x="580" y="147" text-anchor="middle" font-weight="500">Clients C-J</text>
+  <!-- Arrows -->
+  <line class="ar" x1="120" y1="120" x2="300" y2="60"/><line class="ar" x1="350" y1="120" x2="350" y2="60"/><line class="ar" x1="580" y1="120" x2="420" y2="60"/>
+  <line class="ar" x1="300" y1="60" x2="120" y2="120"/><line class="ar" x1="350" y1="60" x2="350" y2="120"/><line class="ar" x1="420" y1="60" x2="580" y2="120"/>
+  <!-- Client internals -->
+  <rect class="bx" x="30" y="200" width="300" height="200"/>
+  <text x="180" y="222" text-anchor="middle" font-weight="600" font-size="13">Client Architecture</text>
+  <rect x="45" y="236" width="126" height="32" fill="#2A2D33" rx="4"/><text x="108" y="257" text-anchor="middle" font-size="11">Input + Touch HUD</text>
+  <rect x="185" y="236" width="130" height="32" fill="#2A2D33" rx="4"/><text x="250" y="257" text-anchor="middle" font-size="11">Client Prediction</text>
+  <rect x="45" y="280" width="126" height="32" fill="#2A2D33" rx="4"/><text x="108" y="301" text-anchor="middle" font-size="11">Weapon System</text>
+  <rect x="185" y="280" width="130" height="32" fill="#2A2D33" rx="4"/><text x="250" y="301" text-anchor="middle" font-size="11">Animation + VFX</text>
+  <rect x="45" y="324" width="126" height="32" fill="#2A2D33" rx="4"/><text x="108" y="345" text-anchor="middle" font-size="11">Renderer (Forward)</text>
+  <rect x="185" y="324" width="130" height="32" fill="#2A2D33" rx="4"/><text x="250" y="345" text-anchor="middle" font-size="11">Audio (FMOD/Wwise)</text>
+  <rect x="45" y="368" width="270" height="24" fill="#2A2D33" rx="4"/><text x="180" y="385" text-anchor="middle" font-size="11" fill="#999">Mobile profiling: Stat GPU, RenderDoc, Xcode GPU</text>
+  <!-- Server internals -->
+  <rect class="bx" x="380" y="200" width="290" height="200"/>
+  <text x="525" y="222" text-anchor="middle" font-weight="600" font-size="13">Server Architecture</text>
+  <rect x="395" y="236" width="126" height="32" fill="#2A2D33" rx="4"/><text x="458" y="257" text-anchor="middle" font-size="11">Game Mode / Rules</text>
+  <rect x="535" y="236" width="120" height="32" fill="#2A2D33" rx="4"/><text x="595" y="257" text-anchor="middle" font-size="11">Match State</text>
+  <rect x="395" y="280" width="126" height="32" fill="#2A2D33" rx="4"/><text x="458" y="301" text-anchor="middle" font-size="11">Hit Validation</text>
+  <rect x="535" y="280" width="120" height="32" fill="#2A2D33" rx="4"/><text x="595" y="301" text-anchor="middle" font-size="11">Lag Compensation</text>
+  <rect x="395" y="324" width="126" height="32" fill="#2A2D33" rx="4"/><text x="458" y="345" text-anchor="middle" font-size="11">Replication</text>
+  <rect x="535" y="324" width="120" height="32" fill="#2A2D33" rx="4"/><text x="595" y="345" text-anchor="middle" font-size="11">Anti-Cheat Checks</text>
+  <rect x="395" y="368" width="260" height="24" fill="#2A2D33" rx="4"/><text x="525" y="385" text-anchor="middle" font-size="11" fill="#999">Headless mode, no rendering, low CPU per instance</text>
+</svg>
+</div>
+
+<h3>Networking: the part that makes or breaks a competitive FPS</h3>
+<p><strong>Server-authoritative with client-side prediction.</strong> The server owns the game state. The client predicts locally for responsiveness (so your movement feels instant), but the server validates every shot and every position. If a client sends impossible data, the server rejects it. This is the foundation of anti-cheat.</p>
+<p>The specific mechanism for gunplay:</p>
+<ol>
+  <li><strong>Client fires</strong> — plays muzzle flash, sound, and recoil locally for instant feedback.</li>
+  <li><strong>Server receives</strong> — rewinds time to where the target was when the shooter fired (lag compensation), runs a hitscan or projectile check, validates the hit.</li>
+  <li><strong>Server confirms or denies</strong> — replicates the result to all clients. Damage, kill feed, and death only happen after validation.</li>
+</ol>
+<p>This is how Counter-Strike, Valorant, and every serious competitive FPS handles it. Without server-side hit validation, a modified client can land headshots around corners.</p>
+
+<p><strong>For the prototype,</strong> I'd use Unreal's built-in networking (UNetDriver) with a dedicated server build. It's battle-tested, it supports client prediction and replication out of the box, and it avoids a dependency on a third-party service before the gameplay is proven. For production scaling (matchmaking, hundreds of concurrent matches), we'd move to a managed backend like PlayFab, GameLift, or Hathora — but that's a Phase 2 decision, not a prototype one.</p>
+
+<h3>Why not a listen server or peer-to-peer?</h3>
+<p>Listen servers give the host a latency advantage. Peer-to-peer makes hit validation impossible. For a competitive game where ranked play is planned, both are disqualifying. The dedicated server adds infrastructure cost, but it's the only approach that supports fair competitive play.</p>
+
+<h2>Touch controls</h2>
+<p>A competitive mobile FPS lives or dies on how the controls feel. The layout I'd start with:</p>
+<ul>
+  <li><strong>Left thumb</strong> — virtual joystick (movement), sprint toggle at edge</li>
+  <li><strong>Right thumb</strong> — camera look (full right half), tap to fire</li>
+  <li><strong>ADS</strong> — left-side button near joystick, hold or toggle (player preference)</li>
+  <li><strong>Crouch / Jump</strong> — right-side buttons, reachable with the right thumb without lifting from the look area</li>
+  <li><strong>Reload, weapon switch</strong> — right-side secondary buttons, placed outside the active look zone</li>
+  <li><strong>Gyro aiming</strong> — optional precision layer, increasingly popular in mobile competitive FPS</li>
+</ul>
+<p>The exact layout should be user-configurable from day one. Competitive players will rearrange everything, and letting them do so early generates the best feedback on what the defaults should be.</p>
+
+<h2>Prototype scope — what you'd receive</h2>
+<pre><code><span class="cm">// Prototype deliverable breakdown</span>
+
+<span class="kw">Engine</span>          Unreal Engine 5.4+, iOS + Android
+<span class="kw">Multiplayer</span>     5v5 dedicated server, server-authoritative
+<span class="kw">Map</span>             1 small original map, urban/street theme
+                Baked lighting, ~300K tris budget, playable on mid-range
+<span class="kw">Weapons</span>         3: assault rifle, SMG, pistol
+                ADS, recoil patterns, reload animations, muzzle/hit VFX
+<span class="kw">Movement</span>        Sprint, jump, crouch, smooth acceleration
+<span class="kw">Combat</span>          Hitscan, headshot multiplier, damage falloff
+                Server-validated hits, kill feed, death + respawn
+<span class="kw">Mode</span>            Team Deathmatch for testing (S&D rounds after prototype)
+<span class="kw">HUD</span>             Mobile touch controls, health, ammo, minimap, crosshair
+                Killfeed, scoreboard, team indicators
+<span class="kw">Flow</span>            Basic lobby, team assignment, match start/end, scoreboard
+<span class="kw">Optimization</span>   60 FPS target on iPhone 13 / Galaxy S22 tier
+                Draw call and memory profiling from week 1
+<span class="kw">Deliverables</span>   Complete UE project source, your repository
+                Playable iOS + Android builds every 2 weeks
+                Technical documentation and build instructions</code></pre>
+
+<h2>Timeline — 10 weeks</h2>
+<table class="budget">
+  <thead><tr><th>Weeks</th><th>Milestone</th><th>Deliverable</th></tr></thead>
+  <tbody>
+    <tr><td>1–2</td><td>Architecture and movement</td><td>Dedicated server running, character moves on both platforms, touch controls, first playable build</td></tr>
+    <tr><td>3–4</td><td>Weapons and combat</td><td>3 weapons with ADS, recoil, reload. Server-validated hits, headshots, damage, kill feed</td></tr>
+    <tr><td>5–6</td><td>Map and visuals</td><td>Original test map blocked out and lit. Baked lighting, post-processing, weapon VFX. Second playable build</td></tr>
+    <tr><td>7–8</td><td>Game flow and HUD</td><td>Lobby, team system, match start/end, scoreboard, mobile HUD, death/respawn</td></tr>
+    <tr><td>9–10</td><td>Polish and optimization</td><td>60 FPS pass, memory profiling, build size optimization, final playable build, documentation, handover</td></tr>
+  </tbody>
+</table>
+<p>You get a playable build at weeks 2, 6, and 10 — not a big reveal at the end. If something feels wrong at week 2, we catch it before it's expensive.</p>
+
+<h2>Cost</h2>
+<table class="budget">
+  <thead><tr><th>Milestone</th><th>Scope</th><th>Price</th></tr></thead>
+  <tbody>
+    <tr><td>Milestone 1 (weeks 1–4)</td><td>Architecture, movement, weapons, combat, server networking</td><td>$5,000</td></tr>
+    <tr><td>Milestone 2 (weeks 5–10)</td><td>Map, visuals, game flow, HUD, optimization, documentation</td><td>$6,000</td></tr>
+    <tr><td colspan="2"><strong>Prototype total</strong></td><td><strong>$11,000</strong></td></tr>
+  </tbody>
+</table>
+<p class="note">This covers my development time. Original 3D assets (character models, weapon models, map meshes) can be built by me with placeholder quality, or by a dedicated 3D artist working alongside me for production quality. I'd recommend discussing which approach fits your budget and timeline. If you want full production-quality original assets in the prototype, that scope adds a second person and we should discuss it.</p>
+
+<h2 id="questions">Questions I'd want to settle before week 1</h2>
+<div class="q">
+  <p><strong>Art direction and assets.</strong> Do you have concept art, mood boards, or character/weapon references? "Urban/street-inspired" can go many directions — gritty realism, stylized clean, or neon-heavy. I want to hit your vision, not guess at it.</p>
+</div>
+<div class="q">
+  <p><strong>Target devices.</strong> What's the lowest-end phone you want to support? iPhone 11 and Galaxy S20 is achievable at 30 FPS. iPhone 13 and S22 gets 60 FPS. The answer sets the triangle and texture budgets for the entire project.</p>
+</div>
+<div class="q">
+  <p><strong>3D assets for the prototype.</strong> Do you want placeholder-quality models that prove the gameplay, or production-quality originals from day one? The second option means bringing in a 3D artist alongside me.</p>
+</div>
+<div class="q">
+  <p><strong>Testing infrastructure.</strong> For 5v5, I need 10 simultaneous connections to test. I'll use a cloud dedicated server (AWS or a Hathora free tier), but do you have test devices on both iOS and Android, or should I plan for that?</p>
+</div>
+<div class="q">
+  <p><strong>Search & Destroy timing.</strong> Your spec says S&D is the eventual primary mode but TDM for the prototype. Should I build the round/economy structure for S&D during the prototype (no respawn, buy phase, bomb plant), or prove the gunplay with TDM first and add S&D as a fast follow?</p>
+</div>
+
+<h2>What I wouldn't do</h2>
+<ul>
+  <li><strong>Use Lumen or Nanite.</strong> They don't work on mobile. If someone tells you otherwise, ask them to show it running on an actual phone.</li>
+  <li><strong>Start with marketplace assets.</strong> You said original identity. I'd use simple blocked-out geometry for the first build and replace it with original art once the gameplay is proven.</li>
+  <li><strong>Use peer-to-peer networking.</strong> It's cheaper but it's incompatible with competitive integrity. The dedicated server is non-negotiable for ranked play.</li>
+  <li><strong>Polish before the foundation works.</strong> Fancy animations on a bad netcode don't ship. Netcode and 60 FPS come first, visual polish second.</li>
+</ul>
+
+<p class="foot">This is how I'd build it. Happy to walk through any section on a call, or adjust the scope and timeline if your priorities are different.</p>
+</main>
+</body>
+</html>
